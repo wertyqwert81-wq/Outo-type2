@@ -1,0 +1,81 @@
+-- Auto-type Loadstring Script
+local player = game:GetService("Players").LocalPlayer
+local gui = player:WaitForChild("PlayerGui")
+
+local textToType = "for you"
+local minDelay = 0.05
+local maxDelay = 0.12
+local mistakeChance = 0.15
+local placeholderTarget = "Type Word Here"
+
+-- Create toggle button
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "AutoTypeGui"
+screenGui.Parent = gui
+
+local toggleButton = Instance.new("TextButton")
+toggleButton.Size = UDim2.new(0,150,0,50)
+toggleButton.Position = UDim2.new(0,10,0,10)
+toggleButton.BackgroundColor3 = Color3.fromRGB(0,170,255)
+toggleButton.TextColor3 = Color3.fromRGB(255,255,255)
+toggleButton.Font = Enum.Font.SourceSansBold
+toggleButton.TextSize = 24
+toggleButton.Text = "Typing: OFF"
+toggleButton.Parent = screenGui
+
+local typingOn = false
+
+-- Find TextBox by placeholder
+local function findBox()
+    for _, obj in ipairs(gui:GetDescendants()) do
+        if obj:IsA("TextBox") then
+            local ok, placeholder = pcall(function() return obj.PlaceholderText end)
+            if ok and placeholder == placeholderTarget then
+                return obj
+            end
+        end
+    end
+    return nil
+end
+
+local letters = "abcdefghijklmnopqrstuvwxyz"
+local function randChar()
+    return letters:sub(math.random(1,#letters), math.random(1,#letters))
+end
+
+local function randDelay()
+    return math.random() * (maxDelay - minDelay) + minDelay
+end
+
+local function typeText(box, text)
+    box.Text = ""
+    for i = 1, #text do
+        if not typingOn then return end
+        local correctChar = text:sub(i,i)
+        if math.random() < mistakeChance then
+            local wrongChar = randChar()
+            box.Text = box.Text .. wrongChar
+            task.wait(randDelay())
+            box.Text = box.Text:sub(1, #box.Text - 1)
+            task.wait(randDelay())
+        end
+        box.Text = box.Text .. correctChar
+        task.wait(randDelay())
+    end
+end
+
+toggleButton.MouseButton1Click:Connect(function()
+    typingOn = not typingOn
+    toggleButton.Text = typingOn and "Typing: ON" or "Typing: OFF"
+    if typingOn then
+        local box = findBox()
+        if box then
+            pcall(function()
+                if box:CaptureFocus then box:CaptureFocus() end
+            end)
+            typeText(box, textToType)
+        else
+            warn("TextBox not found!")
+        end
+    end
+end)
